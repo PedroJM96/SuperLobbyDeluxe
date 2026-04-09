@@ -11,11 +11,7 @@ import java.util.Set;
 
 import org.black_ixx.playerpoints.PlayerPoints;
 import org.bstats.bukkit.Metrics;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -313,7 +309,7 @@ public class SuperLobby implements CoreLoader{
 			Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "gamerule announceAdvancements false");
 		}else {
 			for(World world : Bukkit.getWorlds()) {
-				world.setGameRuleValue("announceAdvancements", "false");
+				world.setGameRule(GameRule.SHOW_ADVANCEMENT_MESSAGES, false);
 			}
 		}
         log.info("&7Achievements are now hidden.");
