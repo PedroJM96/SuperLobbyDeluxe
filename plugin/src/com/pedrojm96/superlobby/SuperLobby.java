@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.black_ixx.playerpoints.PlayerPoints;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -34,6 +33,7 @@ import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreConfig;
 import com.pedrojm96.core.CoreLog;
 import com.pedrojm96.core.CoreMaterial;
+import com.pedrojm96.core.CorePlayerPoints;
 import com.pedrojm96.core.CorePlugin;
 import com.pedrojm96.core.CoreSpigotUpdater;
 import com.pedrojm96.core.CoreUtils;
@@ -42,7 +42,6 @@ import com.pedrojm96.core.CoreVault;
 import com.pedrojm96.core.CoreVersion;
 import com.pedrojm96.core.CoreViaVersion;
 import com.pedrojm96.core.command.CoreCommands;
-import com.pedrojm96.core.command.CoreExecuteComands;
 import com.pedrojm96.core.command.CoreTabBlocker;
 import com.pedrojm96.core.effect.CoreActionBar;
 import com.pedrojm96.core.effect.CoreBossBar;
@@ -89,7 +88,6 @@ public class SuperLobby implements CoreLoader{
 	public CoreConfig configMessages;
 	public CoreConfig configFirstJoin;
 	public CoreLog log;
-	public PlayerPoints playerPoints = null;
 	
 	public List<ItemStack> firsjoinkit = new ArrayList<ItemStack>();
 	
@@ -295,10 +293,10 @@ public class SuperLobby implements CoreLoader{
 		if (CoreVault.hasEconomy()) {
 			log.alert("Hooked Vault economy");
 		}
-		this.playerPoints = setupPlayerPoints();
-		if(this.playerPoints != null) {
+		CorePlayerPoints.setup();
+		CorePlayerPoints.hookCoreServices();
+		if (CorePlayerPoints.isHooked()) {
 			log.alert("Hooked PlayerPoints");
-			CoreExecuteComands.playerPoints(playerPoints);
 		}
 		
 		this.tabBlocker = new CoreTabBlocker(
@@ -448,6 +446,7 @@ public class SuperLobby implements CoreLoader{
 			this.tabBlocker = null;
 		}
 		CoreVault.reset();
+		CorePlayerPoints.reset();
     }
 	
 	
@@ -614,18 +613,6 @@ public class SuperLobby implements CoreLoader{
 			customEvents.add(cj);      
 		}
 	}
-	
-	
-	public PlayerPoints setupPlayerPoints()
-	{
-		if (Bukkit.getPluginManager().getPlugin("PlayerPoints") == null) {
-	    	return null;
-	    }
-		PlayerPoints pointsPlugin = (PlayerPoints)Bukkit.getPluginManager().getPlugin("PlayerPoints");
-	    return pointsPlugin;
-	}
-	
-	
 	
 	
 	public void loadMessages(){

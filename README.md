@@ -1,6 +1,6 @@
 # SuperLobbyDeluxe
 
-![Version](https://img.shields.io/badge/version-4.7.7-orange)
+![Version](https://img.shields.io/badge/version-4.7.9-orange)
 ![Minecraft](https://img.shields.io/badge/Spigot%2FPaper-1.8--26.4-brightgreen)
 ![Java](https://img.shields.io/badge/Java-8%20%7C%2017%20%7C%2021-blue)
 ![Build](https://img.shields.io/badge/Maven-multi--module-red)
@@ -39,7 +39,7 @@ Plugin modular para la gestión integral de lobbies en servidores Minecraft (Spi
 ## Dependencias
 
 ### Empaquetadas (`shaded`)
-- **`CoreLibBukkit` (`2.1.2`)** — librería base del proyecto (compatibilidad de sonidos/pociones/materiales/fuegos artificiales, scoreboard, tab-complete, comandos, Vault y carga Jar-in-Jar), relocalizada en `com.pedrojm96.superlobby`.
+- **`CoreLibBukkit` (`2.1.4`)** — librería base del proyecto (compatibilidad de sonidos/pociones/partículas/materiales/fuegos artificiales/eventos, PlayerPoints, scoreboard, tab-complete, comandos, Vault y carga Jar-in-Jar), relocalizada en `com.pedrojm96.superlobby`.
 - **`bStats` (`3.1.0`)** — métricas anónimas, relocalizada en `com.pedrojm96.superlobby.libs.org.bstats`.
 
 ### Opcionales (`softdepend`)
@@ -51,7 +51,7 @@ Plugin modular para la gestión integral de lobbies en servidores Minecraft (Spi
 | **PlayerPoints** | `3.2.7` | Soporte de puntos en ejecución de comandos. |
 
 > **No requiere ProtocolLib.**
-> El bloqueo de tab-complete está delegado a `CoreTabBlocker` (`CoreLibBukkit:2.1.2`):
+> El bloqueo de tab-complete está delegado a `CoreTabBlocker` (`CoreLibBukkit:2.1.4`):
 > - **`1.13–26.4`:** utiliza la API nativa de Spigot/Paper (`PlayerCommandSendEvent` y `TabCompleteEvent`).
 > - **`1.8–1.12.2`:** utiliza `CoreLegacyTabBlocker` (interceptor Netty `ChannelDuplexHandler` integrado, sin dependencias externas).
 
@@ -62,10 +62,10 @@ Plugin modular para la gestión integral de lobbies en servidores Minecraft (Spi
 ### Requisitos
 - **JDK 8+** (el proyecto compila bytecode objetivo `1.8`).
 - **Apache Maven 3.8+**.
-- **`CoreLibBukkit:2.1.2`** instalado en el repositorio Maven local (`~/.m2`).
+- **`CoreLibBukkit:2.1.4`** instalado en el repositorio Maven local (`~/.m2`).
 
 ### Pasos
-1. *(Si `CoreLibBukkit:2.1.2` aún no está en `~/.m2`)* Compila e instala la librería desde la raíz del proyecto `CoreLibBukkit`:
+1. *(Si `CoreLibBukkit:2.1.4` aún no está en `~/.m2`)* Compila e instala la librería desde la raíz del proyecto `CoreLibBukkit`:
    ```bash
    mvn clean install
    ```
@@ -75,7 +75,7 @@ Plugin modular para la gestión integral de lobbies en servidores Minecraft (Spi
    ```
 3. El build ejecutará los módulos en orden (`plugin` → `loader`), regenerando `loader/src/superlobby-plugin.jarinjar` y generando el archivo final listo para copiar en la carpeta `plugins/` del servidor:
    ```text
-   loader/target/SuperLobbyDeluxe-4.7.7-shaded.jar
+   loader/target/SuperLobbyDeluxe-4.7.9-shaded.jar
    ```
 
 ---

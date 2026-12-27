@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.core.command.CoreSubCommand;
+import com.pedrojm96.core.command.CoreTabComplete;
 import com.pedrojm96.superlobby.AllString;
 import com.pedrojm96.superlobby.SuperLobby;
 
@@ -67,27 +68,14 @@ public class SetSpawnRadiusCMD extends CoreSubCommand{
 
 	@Override
 	public List<String> onCustomTabComplete(CommandSender sender, List<String> list, String[] args) {
-		// TODO Auto-generated method stub
 		if(args.length == 1) {
-			Set<String> k =  plugin.configSpawn.getKeys(false);
-			if (k == null || k.isEmpty()||k.size()== 0){
+			Set<String> k = plugin.configSpawn.getKeys(false);
+			if (k == null || k.isEmpty()) {
 				return list;
-			} 
-			
-			for(String s : k){
-				if(args[0] != null && !args[0].isEmpty()) {
-					if(s.startsWith(args[0]) ){
-						list.add(s);
-					}else {
-						continue;
-					}
-				}else {
-					list.add(s);
-				}
 			}
-			return list;
+			return CoreTabComplete.filterPrefix(k, args[0]);
 		}
-		return (list.isEmpty() ? null: list);
+		return (list.isEmpty() ? null : list);
 	}
 
 }

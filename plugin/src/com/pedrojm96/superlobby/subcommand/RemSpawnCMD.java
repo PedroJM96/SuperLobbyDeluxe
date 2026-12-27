@@ -1,5 +1,6 @@
 package com.pedrojm96.superlobby.subcommand;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -8,6 +9,7 @@ import org.bukkit.entity.Player;
 
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.command.CoreSubCommand;
+import com.pedrojm96.core.command.CoreTabComplete;
 import com.pedrojm96.superlobby.AllString;
 import com.pedrojm96.superlobby.SuperLobby;
 
@@ -78,39 +80,17 @@ public class RemSpawnCMD extends CoreSubCommand{
 
 	@Override
 	public List<String> onCustomTabComplete(CommandSender sender, List<String> list, String[] args) {
-		// TODO Auto-generated method stub
-		
 		if(args.length == 1) {
-			Set<String> k =  plugin.configSpawn.getKeys(false);
-			if (k == null || k.isEmpty()||k.size()== 0){
-				return list;
-			} 
-			
-			for(String s : k){
-				if(args[0] != null && !args[0].isEmpty()) {
-					if(s.startsWith(args[0]) ){
-						list.add(s);
-					}else {
-						continue;
-					}
-				}else {
-					list.add(s);
-				}
+			List<String> candidates = new ArrayList<String>();
+			Set<String> k = plugin.configSpawn.getKeys(false);
+			if (k != null && !k.isEmpty()) {
+				candidates.addAll(k);
 			}
-			
-			if(args[0] != null && !args[0].isEmpty()) {
-				if("all".startsWith(args[0]) ){
-					list.add("all");
-				}
-			}else {
-				list.add("all");
-			}
-		}else {
-			return list;
+			candidates.add("all");
+			List<String> filtered = CoreTabComplete.filterPrefix(candidates, args[0]);
+			return (filtered.isEmpty() ? null : filtered);
 		}
-		
-		
-		return (list.isEmpty() ? null: list);
+		return list;
 	}
 
 }

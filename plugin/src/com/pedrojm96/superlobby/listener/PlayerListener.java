@@ -23,7 +23,9 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import com.pedrojm96.core.CoreColor;
+import com.pedrojm96.core.CoreEventCompat;
 import com.pedrojm96.core.CoreSpigotUpdater;
+import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.core.CoreVariables;
 import com.pedrojm96.core.CoreViaVersion;
 import com.pedrojm96.core.effect.CoreActionBar;
@@ -127,6 +129,9 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onLobbyItemClick(PlayerInteractEvent e) {
+		if (CoreEventCompat.isOffHand(e)) {
+			return;
+		}
 		if (plugin.config.getBoolean("lobby-items.enable")) {
 			if (plugin.isWorldRadius(e.getPlayer().getLocation(), "lobby-items")) {
 				if ((e.getAction() == Action.RIGHT_CLICK_AIR) || (e.getAction() == Action.RIGHT_CLICK_BLOCK)) {
@@ -359,7 +364,7 @@ public class PlayerListener implements Listener {
 						try {
 							if (updater.checkForUpdates()) {
 								final String url = updater.getResourceURL();
-								Bukkit.getScheduler().runTask(plugin.getInstance(), new Runnable() {
+								CoreUtils.runSync(plugin.getInstance(), new Runnable() {
 									public void run() {
 										Player p = Bukkit.getPlayer(playerId);
 										if (p != null && p.isOnline()) {

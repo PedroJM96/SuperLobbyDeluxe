@@ -13,6 +13,7 @@ import org.bukkit.event.weather.WeatherChangeEvent;
 import org.bukkit.inventory.ItemStack;
 
 import com.pedrojm96.core.CoreColor;
+import com.pedrojm96.core.CoreEventCompat;
 import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.core.CoreVault;
 import com.pedrojm96.core.CoreViaVersion;
@@ -159,11 +160,14 @@ public class OthersListener implements Listener{
 			 Player p = (Player) e.getWhoClicked();
 			 
 			 if (CoreUtils.getTitleInventory(e).equals(CoreColor.colorCodes(m.getName()))){
+				 e.setCancelled(true);
+				 if(!CoreEventCompat.isTopInventoryClick(e)){
+					 break;
+				 }
 				 ItemStack itemInHand = e.getCurrentItem();
 				 if(itemInHand == null){
 					 break;
 				 }
-				 e.setCancelled(true);
 				
 				 for (CoreMenuItem item : m.items){
 					 if (item.like(itemInHand,e.getSlot(),p))
