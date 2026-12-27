@@ -39,6 +39,10 @@ public class CommandsMenu extends CorePluginCommand{
 		Player player = (Player)sender;
 		
 		CoreMenu m = plugin.menus.get(menu);
+		if(m == null) {
+			CoreColor.message(player, AllString.prefix + AllString.error_no_menu);
+			return true;
+		}
 		
 		if(m.getWorlds() != null ) {
 			boolean isworld =false;
@@ -63,7 +67,8 @@ public class CommandsMenu extends CorePluginCommand{
 	@Override
 	public String getPerm() {
 		// TODO Auto-generated method stub
-		return plugin.menus.get(menu).getPerm();
+		CoreMenu m = plugin.menus.get(menu);
+		return (m != null) ? m.getPerm() : null;
 	}
 
 

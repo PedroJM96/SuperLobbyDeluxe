@@ -1,22 +1,17 @@
 package com.pedrojm96.superlobby;
 
 import java.util.List;
-import java.util.Random;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
-import org.bukkit.FireworkEffect;
-import org.bukkit.FireworkEffect.Type;
 import org.bukkit.GameMode;
 import org.bukkit.Sound;
-import org.bukkit.World;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import com.pedrojm96.core.CoreVariables;
 import com.pedrojm96.core.command.CoreExecuteComands;
+import com.pedrojm96.core.effect.CoreFirework;
+import com.pedrojm96.core.effect.CoreSoundCompat;
 
 
 
@@ -84,7 +79,9 @@ public class CustomEvents {
 			int m = i*10;
 			this.plugin.getServer().getScheduler().scheduleSyncDelayedTask(this.plugin, new Runnable() {
 				  public void run() {
-					  fireword(p);
+					  if (p.isOnline()) {
+						  fireword(p);
+					  }
 				  }
 				}, m);
 		}
@@ -92,37 +89,28 @@ public class CustomEvents {
 	
 	public void sendJoinSound(Player p){
 		if(join_sound.equalsIgnoreCase("random")){
-		    Random r = new Random();
-		    
-		   
-			Sound[] so = Sound.values();
-			int v = so.length;
-			int rt = r.nextInt(v) + 1;
-			
+		    Sound sound = CoreSoundCompat.random();
+		    if (sound == null) {
+		        return;
+		    }
 			if(this.join_sound_global) {
 				for(Player player : Bukkit.getOnlinePlayers()) {
-					player.playSound(player.getLocation(), so[rt], 1.0F, 1.0F);
+					player.playSound(player.getLocation(), sound, 1.0F, 1.0F);
 				}
 			}else {
-				p.getWorld().playSound(p.getLocation(), so[rt], 1.0F, 1.0F);
+				p.getWorld().playSound(p.getLocation(), sound, 1.0F, 1.0F);
 			}
-			
 		}else{
+			Sound sound = CoreSoundCompat.resolve(join_sound);
+			if (sound == null) {
+				return;
+			}
 			if(this.join_sound_global) {
 				for(Player player : Bukkit.getOnlinePlayers()) {
-					try {
-						player.playSound(player.getLocation(), Sound.valueOf(join_sound.toUpperCase()), 1.0F, 1.0F);
-		            }catch (IncompatibleClassChangeError ignore2) {
-		                // try next
-		            }
+					player.playSound(player.getLocation(), sound, 1.0F, 1.0F);
 				}
 			}else {
-				try {
-					p.getWorld().playSound(p.getLocation(), Sound.valueOf(join_sound.toUpperCase()), 1.0F, 1.0F);
-	            }catch (IncompatibleClassChangeError ignore2) {
-	                // try next
-	            }
-				
+				p.getWorld().playSound(p.getLocation(), sound, 1.0F, 1.0F);
 			}
 		}
 		 
@@ -142,52 +130,7 @@ public class CustomEvents {
 	
 	
 	public void fireword(Player p){
-		//Spawn the Firework
-		World world = p.getLocation().getWorld();
-        Firework fw = (Firework)world.spawn(p.getLocation(), Firework.class);
-        FireworkMeta fwm = fw.getFireworkMeta();
-
-        //random
-        Random r = new Random();
-        Type type = Type.BALL;
-        if(join_firework.equalsIgnoreCase("random")){
-        	//sets type
-            int rt = r.nextInt(5) + 1;
-            if (rt == 1) type = Type.BALL;
-            if (rt == 2) type = Type.BALL_LARGE;
-            if (rt == 3) type = Type.BURST;
-            if (rt == 4) type = Type.CREEPER;
-            if (rt == 5) type = Type.STAR;
-        }else{
-        	type = Type.valueOf(join_firework.toUpperCase());
-        }
-        
-        //colors
-        //To be Added
-        int a = r.nextInt(256);
-        int b = r.nextInt(256);
-        int g = r.nextInt(256);
-        Color c1 = Color.fromRGB(a, g, b);
-
-        a = r.nextInt(256);
-        b = r.nextInt(256);
-        g = r.nextInt(256);
-        Color c2 = Color.fromRGB(a, g, b);
-
-
-        //effect
-        FireworkEffect effect = FireworkEffect.builder().flicker(r.nextBoolean()).withColor(c1).withFade(c2).with(type).trail(r.nextBoolean()).build();
-
-        //applied effects
-        fwm.addEffect(effect);
-
-        //random power! moar sulphur!
-        int rp = r.nextInt(2) + 1;
-        fwm.setPower(rp);
-
-        //aaaaaand set it
-        fw.setFireworkMeta(fwm);
-        
+		CoreFirework.spawn(p.getLocation(), this.join_firework);
 	}
 	
 	public void setJoinFirework(String firework){

@@ -1,18 +1,14 @@
 package com.pedrojm96.superlobby.subcommand;
 
-import java.util.HashMap;
 import java.util.List;
 
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
 
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreConfig;
 import com.pedrojm96.core.command.CoreSubCommand;
 import com.pedrojm96.core.effect.CoreBossBar;
 import com.pedrojm96.superlobby.AllString;
-import com.pedrojm96.superlobby.PlayerBoard;
 import com.pedrojm96.superlobby.SuperLobby;
 
 
@@ -30,6 +26,8 @@ public class ReloadCMD extends CoreSubCommand{
 	public boolean onSubCommand(CommandSender sender, String[] args) {
 		CoreBossBar.canselAll();
 		plugin.config = new CoreConfig(plugin.getInstance(),"config",plugin.log,plugin.getInstance().getResource("config.yml"),true);
+		plugin.loadJumpPadConfig();
+		plugin.reloadTabComplete();
 		plugin.reloadTab();
 		plugin.loadMessages();
 		AllString.load(plugin.config, plugin.configMessages);
@@ -39,6 +37,8 @@ public class ReloadCMD extends CoreSubCommand{
 		plugin.configMenus = new CoreConfig(plugin.getInstance(),"menus",plugin.log,plugin.getInstance().getResource("menus.yml"),false);
 		plugin.loadMenus();
 		plugin.configSpawn = new CoreConfig(plugin.getInstance(),"spawn",plugin.log,plugin.getInstance().getResource("spawn.yml"),false);
+		plugin.loadSpawn();
+		plugin.configChat = new CoreConfig(plugin.getInstance(),"chat",plugin.log,plugin.getInstance().getResource("chat.yml"),false);
 		plugin.configInfoCommands = new CoreConfig(plugin.getInstance(),"infocommands",plugin.log,plugin.getInstance().getResource("infocommands.yml"),false);
 		plugin.loadInfoCommands();
 		plugin.configCustomEvents = new CoreConfig(plugin.getInstance(),"customevents",plugin.log,plugin.getInstance().getResource("customevents.yml"),false);
@@ -49,17 +49,7 @@ public class ReloadCMD extends CoreSubCommand{
 		plugin.configFirstJoin = new CoreConfig(plugin.getInstance(),"firstjoin",plugin.log,plugin.getInstance().getResource("firstjoin.yml"),true);
 		plugin.loadFirsJoinKit();
 		plugin.configBoard = new CoreConfig(plugin.getInstance(),"board",plugin.log,plugin.getInstance().getResource("board.yml"),false);
-		plugin.playerBoards = new HashMap<Player, PlayerBoard>();
-		if(plugin.configBoard.getBoolean("settings-enable")){
-			for(Player p : Bukkit.getOnlinePlayers()){
-				if(plugin.configBoard.getStringList("settings-world").contains(p.getWorld().getName())) {
-					PlayerBoard board = new PlayerBoard(p,plugin.configBoard.getStringList("settings-title"),plugin.configBoard.getInt("settings-update-title"));
-					board.setupLines( plugin.configBoard.getConfigurationSection("board"));
-					board.send();
-					plugin.playerBoards.put(p, board);
-				}
-			}
-		}
+		plugin.getBoardManager().reload();
 		CoreColor.message(sender,AllString.prefix + AllString.config_loaded);
 		return true;
 	}

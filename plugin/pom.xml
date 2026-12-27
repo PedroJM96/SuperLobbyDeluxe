@@ -27,7 +27,7 @@
     <plugins>
       <plugin>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.9.0</version>
+        <version>${maven.compiler.plugin.version}</version>
         <configuration>
           <source>${project.java.version}</source>
           <target>${project.java.version}</target>
@@ -38,7 +38,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
-        <version>3.5.0</version>
+        <version>${maven.shade.plugin.version}</version>
         <executions>
             <execution>
                 <phase>package</phase>
@@ -71,7 +71,8 @@
                         <exclude>com/pedrojm96/core/effect/CoreParticleEffect*.class</exclude>
                         <exclude>com/pedrojm96/core/effect/CoreServerPingInfo*.class</exclude>
                         <exclude>com/pedrojm96/core/effect/CoreShowHidePlayer*.class</exclude>
-                        <exclude>com/pedrojm96/core/effect/CoreSound*.class</exclude>
+                        <exclude>com/pedrojm96/core/effect/CoreSound.class</exclude>
+                        <exclude>com/pedrojm96/core/effect/CoreSound$*.class</exclude>
                         <exclude>com/pedrojm96/core/data/**</exclude>
 						<exclude>com/pedrojm96/core/command/event/**</exclude>
                       </excludes>
@@ -126,11 +127,6 @@
         <id>rosewood-repo</id>
         <url>https://repo.rosewooddev.io/repository/public/</url>
     </repository>
-	<!--ProtocolLib-->
-    <repository>
-        <id>dmulloy2-repo</id>
-        <url>https://repo.dmulloy2.net/repository/public/</url>
-    </repository>
 	<!--ViaVersion-->
 	<repository>
     	<id>viaversion-repo</id>
@@ -146,13 +142,13 @@
      <dependency>
        <groupId>org.spigotmc</groupId>
        <artifactId>spigot-api</artifactId>
-       <version>1.21.1-R0.1-SNAPSHOT</version>
+       <version>${spigot.api.version}</version>
        <scope>provided</scope>
      </dependency>
      <dependency>
        <groupId>com.pedrojm96</groupId>
        <artifactId>CoreLibBukkit</artifactId>
-       <version>[2.0.0,)</version>
+       <version>${corelib.version}</version>
        <scope>compile</scope>
      </dependency>
      <!--Placeholder API-->
@@ -173,28 +169,21 @@
 	 <dependency>
         <groupId>org.black_ixx</groupId>
         <artifactId>playerpoints</artifactId>
-        <version>3.1.1</version>
+        <version>3.2.7</version>
         <scope>provided</scope>
-      </dependency>
-	  <!--ProtocolLib-->
-	  <dependency>
-        <groupId>com.comphenix.protocol</groupId>
-        <artifactId>ProtocolLib</artifactId>
-        <version>4.7.0</version>
- 		<scope>provided</scope>
       </dependency>
       <!--ViaVersion-->
       <dependency>
         <groupId>com.viaversion</groupId>
         <artifactId>viaversion-api</artifactId>
-        <version>4.1.1</version>
+        <version>5.1.1</version>
  		<scope>provided</scope>
       </dependency>
 	  <!--Metrics-->
      <dependency>
        <groupId>org.bstats</groupId>
        <artifactId>bstats-bukkit</artifactId>
-       <version>3.0.0</version>
+       <version>3.1.0</version>
        <scope>compile</scope>
      </dependency>
     

@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreUtils;
+import com.pedrojm96.core.CoreVault;
 import com.pedrojm96.core.CoreViaVersion;
 import com.pedrojm96.core.inventory.menu.CoreMenu;
 import com.pedrojm96.core.inventory.menu.CoreMenuItem;
@@ -146,7 +147,6 @@ public class OthersListener implements Listener{
 	  * 
 	  * @param e
 	  */
-	 @SuppressWarnings("deprecation")
 	 @EventHandler
 	 public void onMenuClick(InventoryClickEvent e)
 	 {
@@ -182,8 +182,8 @@ public class OthersListener implements Listener{
 								 }
 								 if(vali) {
 									 if(item.hasPerm(p)){
-										 if(plugin.economy != null){
-											 double money = plugin.economy.getBalance(p.getName()); 
+										 if(CoreVault.hasEconomy()){
+											 double money = CoreVault.getBalance(p); 
 											 if(money >= item.getPrice() || item.getPrice() == 0){
 												 double t = money - item.getPrice();
 												 Utils.setMoney(t,p,plugin);	
@@ -206,8 +206,8 @@ public class OthersListener implements Listener{
 								 }
 							 }else {
 								 if(item.hasPerm(p)){
-									 if(plugin.economy != null){
-										 double money = plugin.economy.getBalance(p.getName()); 
+									 if(CoreVault.hasEconomy()){
+										 double money = CoreVault.getBalance(p); 
 										 if(money >= item.getPrice() || item.getPrice() == 0){
 											 double t = money - item.getPrice();
 											 Utils.setMoney(t,p,plugin);	

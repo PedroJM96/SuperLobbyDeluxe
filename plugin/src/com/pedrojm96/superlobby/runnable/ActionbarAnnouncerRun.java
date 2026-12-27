@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -20,13 +21,17 @@ public class ActionbarAnnouncerRun extends BukkitRunnable{
 	
 	public ActionbarAnnouncerRun(SuperLobby plugin) {
 		this.plugin = plugin;
-		for(String key :  plugin.configAnnouncer.getConfigurationSection("actionbar.list").getKeys(false)){
-			nodoALL.add(key);
+		ConfigurationSection section = plugin.configAnnouncer.getConfigurationSection("actionbar.list");
+		if (section != null) {
+			nodoALL.addAll(section.getKeys(false));
 		}
 	}
 
 
 	public void run() {
+		if (nodoALL.isEmpty()) {
+			return;
+		}
 		for(Player p : Bukkit.getOnlinePlayers()){
 			String nodo = nodoALL.get(ationc);
 			int stay = plugin.configAnnouncer.getInt("actionbar.list."+nodo+".stay");

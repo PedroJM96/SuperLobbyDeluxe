@@ -16,9 +16,13 @@ public class CommandsInfo extends CorePluginCommand{
 
 	
 
+	private final SuperLobby plugin;
+	private final String commandName;
 	private InfoCommand infocommand;
 	
 	public CommandsInfo(SuperLobby plugin,InfoCommand infocommand){
+		this.plugin = plugin;
+		this.commandName = infocommand.getCommand();
 		this.infocommand = infocommand;
 		plugin.log.info("Register info command /"+infocommand.getCommand());
 	}
@@ -34,8 +38,13 @@ public class CommandsInfo extends CorePluginCommand{
 		}
 		
 		Player player = (Player)sender;
+		InfoCommand current = plugin.getInfoCommand(commandName);
+		if (current == null) {
+			CoreColor.message(player, AllString.prefix + AllString.error_no_command);
+			return true;
+		}
 		
-		for(String m : infocommand.getInfo()){
+		for(String m : current.getInfo()){
 			 player.sendMessage(CoreVariables.replace(m, player));
 		}
 	    return true;
@@ -44,7 +53,8 @@ public class CommandsInfo extends CorePluginCommand{
 	@Override
 	public String getPerm() {
 		// TODO Auto-generated method stub
-		return infocommand.getPermission();
+		InfoCommand current = plugin.getInfoCommand(commandName);
+		return (current != null) ? current.getPermission() : infocommand.getPermission();
 	}
 
 

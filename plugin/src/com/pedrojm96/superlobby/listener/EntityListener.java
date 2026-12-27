@@ -20,6 +20,7 @@ import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
 import com.pedrojm96.core.CoreMaterial;
+import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.superlobby.SuperLobby;
 
 
@@ -112,7 +113,11 @@ public class EntityListener implements Listener{
 			if ((plugin.isWorldRadius(e.getEntity().getLocation(), "disable-damage")) && (!e.isCancelled())) 
 			{
 				e.setCancelled(true); 
-				((Player) e.getEntity()).setHealth(20);
+				Player player = (Player) e.getEntity();
+				double maxHealth = CoreUtils.getMaxHealth(player);
+				if (maxHealth > 0) {
+					player.setHealth(maxHealth);
+				}
 			}
 		}
 	}
@@ -217,7 +222,8 @@ public class EntityListener implements Listener{
 		 if (plugin.config.getBoolean("farm-protect.enable")) {
 			 if (plugin.isWorldRadius(e.getEntity().getLocation(), "farm-protect")) {
 				 
-				 if ((e.getEntityType() != EntityType.PLAYER) && (CoreMaterial.isMaterial(e.getBlock().getType(), "SOUL_SOIL","SOIL"))) {
+				 if ((e.getEntityType() != EntityType.PLAYER) && e.getBlock() != null
+						 && CoreMaterial.isFarmland(e.getBlock().getType())) {
 					 e.setCancelled(true);
 				 }  
 			 } 

@@ -5,9 +5,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import org.black_ixx.playerpoints.PlayerPoints;
 import org.bstats.bukkit.Metrics;
@@ -24,9 +26,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.plugin.PluginManager;
-import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreConfig;
@@ -36,25 +38,34 @@ import com.pedrojm96.core.CorePlugin;
 import com.pedrojm96.core.CoreSpigotUpdater;
 import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.core.CoreVariables;
+import com.pedrojm96.core.CoreVault;
 import com.pedrojm96.core.CoreVersion;
 import com.pedrojm96.core.CoreViaVersion;
 import com.pedrojm96.core.command.CoreCommands;
 import com.pedrojm96.core.command.CoreExecuteComands;
+import com.pedrojm96.core.command.CoreTabBlocker;
+import com.pedrojm96.core.effect.CoreActionBar;
 import com.pedrojm96.core.effect.CoreBossBar;
 import com.pedrojm96.core.effect.CorePlayerListHeaderFooter;
+import com.pedrojm96.core.effect.CoreSoundCompat;
 import com.pedrojm96.core.inventory.CoreItem;
 import com.pedrojm96.core.inventory.menu.CoreMenu;
 import com.pedrojm96.core.libraryloader.CoreLoader;
 import com.pedrojm96.core.libraryloader.CoreURLClassLoader;
 import com.pedrojm96.core.libraryloader.CoreURLClassLoaderHelper;
 import com.pedrojm96.core.libraryloader.LibraryLoader;
+import com.pedrojm96.core.scoreboard.CoreBoard;
 import com.pedrojm96.superlobby.listener.BlockListener;
+import com.pedrojm96.superlobby.listener.ChatListener;
 import com.pedrojm96.superlobby.listener.EntityListener;
+import com.pedrojm96.superlobby.listener.FirstJoinListener;
 import com.pedrojm96.superlobby.listener.OthersListener;
 import com.pedrojm96.superlobby.listener.PlayerListener;
-import com.pedrojm96.superlobby.listener.TapCompleteListener;
+import com.pedrojm96.superlobby.listener.ProtectionListener;
+import com.pedrojm96.superlobby.manager.BoardManager;
+import com.pedrojm96.superlobby.manager.ItemManager;
+import com.pedrojm96.superlobby.manager.SpawnManager;
 import com.pedrojm96.superlobby.runnable.AlwaysDayNightRun;
-import com.pedrojm96.superlobby.runnable.BoardAnimationRun;
 import com.pedrojm96.superlobby.runnable.TabUpdateRun;
 import com.pedrojm96.superlobby.subcommand.HelpCMD;
 import com.pedrojm96.superlobby.subcommand.OpenMenuCMD;
@@ -63,10 +74,6 @@ import com.pedrojm96.superlobby.subcommand.RemSpawnCMD;
 import com.pedrojm96.superlobby.subcommand.SetSpawnCMD;
 import com.pedrojm96.superlobby.subcommand.SetSpawnPermissionCMD;
 import com.pedrojm96.superlobby.subcommand.SetSpawnRadiusCMD;
-
-import net.milkbowl.vault.chat.Chat;
-import net.milkbowl.vault.economy.Economy;
-import net.milkbowl.vault.permission.Permission;
 
 public class SuperLobby implements CoreLoader{
 
@@ -82,21 +89,28 @@ public class SuperLobby implements CoreLoader{
 	public CoreConfig configMessages;
 	public CoreConfig configFirstJoin;
 	public CoreLog log;
-	public Permission permission = null;
-	public Economy economy = null;
 	public PlayerPoints playerPoints = null;
 	
-	public List<ItemStack> firsjoinkit = new ArrayList<ItemStack>();;
+	public List<ItemStack> firsjoinkit = new ArrayList<ItemStack>();
 	
-	public Chat chat = null;
 	public List<InfoCommand> infoCommands = new ArrayList<InfoCommand>();
 	public List<CustomEvents> customEvents = new ArrayList<CustomEvents>();
 	
 	public List<CoreItem> items = new ArrayList<CoreItem>();
 	public Map<String, CoreMenu> menus = new HashMap<String, CoreMenu>();
-	public Map<Player, PlayerBoard> playerBoards =  new HashMap<Player, PlayerBoard>();
+	public Map<UUID, CoreBoard> playerBoards =  new HashMap<UUID, CoreBoard>();
 	
 	public Map<String, Spawns> spawnss =  new HashMap<String, Spawns>();
+	private final Set<String> registeredDynamicCommands = new HashSet<String>();
+	private BukkitTask alwaysDayNightTask;
+	private BukkitTask tabUpdateTask;
+	private CoreTabBlocker tabBlocker;
+	public Material jumpPadMaterial;
+	public Sound jumpPadSound;
+
+	private final SpawnManager spawnManager;
+	private final BoardManager boardManager;
+	private final ItemManager itemManager;
 	
 	public Announcer announcer;
 	
@@ -113,7 +127,37 @@ public class SuperLobby implements CoreLoader{
         this.instance = loader.getInstance();
         this.log = loader.getLog();
         this.classPathAppender = new CoreURLClassLoader(getClass().getClassLoader());
+        this.spawnManager = new SpawnManager(this);
+        this.boardManager = new BoardManager(this);
+        this.itemManager = new ItemManager(this);
+        this.playerBoards = this.boardManager.getPlayerBoards();
     }
+
+	public SpawnManager getSpawnManager() {
+		return this.spawnManager;
+	}
+
+	public BoardManager getBoardManager() {
+		return this.boardManager;
+	}
+
+	public CoreTabBlocker getTabBlocker() {
+		return this.tabBlocker;
+	}
+
+	public void reloadTabComplete() {
+		if (this.tabBlocker != null) {
+			this.tabBlocker.updateConfig(
+					this.config.getBoolean("disable-tab-complete.enable"),
+					this.config.getString("disable-tab-complete.bypass"),
+					true,
+					this.config.getStringList("disable-tab-complete.whitelist"));
+		}
+	}
+
+	public ItemManager getItemManager() {
+		return this.itemManager;
+	}
 	
 	
 	
@@ -154,13 +198,6 @@ public class SuperLobby implements CoreLoader{
 		this.log.info("Deluxe Version: V" + this.instance.getDescription().getVersion());
 		this.log.info("Plugin Create by PedroJM96.");
 		loadDependencies();
-		try {
-		   //Ponemos a "Dormir" el programa durante los ms que queremos
-		   Thread.sleep(1*1000);
-		}
-		catch (Exception e) {
-		   System.out.println(e);
-		}
 		
 		/******************************************************************************************************************
 		 *                                      Carga de configuracion                                                    *
@@ -191,6 +228,7 @@ public class SuperLobby implements CoreLoader{
 		}
 		this.config = new CoreConfig(this.instance,"config",this.log,this.instance.getResource("config.yml"),true);
 		log.seDebug(this.config.getBoolean("debug"));
+		loadJumpPadConfig();
 		loadMessages();
 		AllString.load(this.config, this.configMessages);
 		this.configSpawn = new CoreConfig(this.instance,"spawn",this.log,this.instance.getResource("spawn.yml"),false);
@@ -237,26 +275,25 @@ public class SuperLobby implements CoreLoader{
 		 ******************************************************************************************************************/
 		PluginManager pm = this.instance.getServer().getPluginManager();
 		pm.registerEvents(new PlayerListener(this), this.instance);
+		pm.registerEvents(new ChatListener(this), this.instance);
+		pm.registerEvents(new ProtectionListener(this), this.instance);
+		pm.registerEvents(new FirstJoinListener(this), this.instance);
 		pm.registerEvents(new BlockListener(this), this.instance);
 		pm.registerEvents(new EntityListener(this), this.instance);
 		pm.registerEvents(new OthersListener(this), this.instance);
 		
-		new AlwaysDayNightRun(this).runTaskTimer(this.instance, 20L, 200L);
+		this.alwaysDayNightTask = new AlwaysDayNightRun(this).runTaskTimer(this.instance, 20L, 200L);
 		CoreVariables.iniUcode();
-		this.permission = setupVaultPermissions();
-		if(this.permission != null) {
+		CoreVault.setupAll();
+		CoreVault.hookCoreServices();
+		if (CoreVault.hasPermissions()) {
 			log.alert("Hooked Vault Permissions");
-			CoreVariables.permission(permission);
 		}
-		this.chat = setupChat();
-		if(this.chat != null) {
+		if (CoreVault.hasChat()) {
 			log.alert("Hooked Vault Chat");
-			CoreVariables.chat(chat);
 		}
-		this.economy = setupEconomy();
-		if(this.economy != null) {
+		if (CoreVault.hasEconomy()) {
 			log.alert("Hooked Vault economy");
-			CoreExecuteComands.economy(economy);
 		}
 		this.playerPoints = setupPlayerPoints();
 		if(this.playerPoints != null) {
@@ -264,19 +301,13 @@ public class SuperLobby implements CoreLoader{
 			CoreExecuteComands.playerPoints(playerPoints);
 		}
 		
-		if(config.getBoolean("disable-tab-complete.enable")) {
-			
-			if(CoreVersion.getVersion().esMenor(CoreVersion.v1_13)) {
-				if(setupProtocolLib()) {
-					log.alert("Hooked ProtocolLib");
-					TapComplete tab = new TapComplete(this);
-					tab.onTabCcompletePre1_13();				
-
-				}
-			}else {
-				pm.registerEvents(new TapCompleteListener(this), this.instance);
-			}
-		}
+		this.tabBlocker = new CoreTabBlocker(
+				this.loader,
+				config.getBoolean("disable-tab-complete.enable"),
+				config.getString("disable-tab-complete.bypass"),
+				true,
+				config.getStringList("disable-tab-complete.whitelist"));
+		this.tabBlocker.enable();
 		
 		if(config.getBoolean("disable-achievements")) {
 			hideAdvancementsFor();
@@ -292,10 +323,10 @@ public class SuperLobby implements CoreLoader{
 		}
 		if(config.getInt("join-tab.update") > 0){
 			long pe = config.getInt("join-tab.update");
-			new TabUpdateRun(this).runTaskTimer(this.instance, 0L, pe);
+			this.tabUpdateTask = new TabUpdateRun(this).runTaskTimer(this.instance, 0L, pe);
 		}
 		if(this.configBoard.getBoolean("settings-enable")){
-			new BoardAnimationRun(this).runTaskTimer(this.instance, 0L, 1L);
+			startBoardTask();
 		}
 		this.announcer = new Announcer(this);
 		@SuppressWarnings("unused")
@@ -307,52 +338,19 @@ public class SuperLobby implements CoreLoader{
 	
 	
 	
-	@SuppressWarnings("deprecation")
 	private void hideAdvancementsFor() {
 		if(CoreVersion.getVersion().esMenorIgual(CoreVersion.v1_10_x)) {
 			Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "gamerule announceAdvancements false");
 		}else {
 			for(World world : Bukkit.getWorlds()) {
-				world.setGameRuleValue("announceAdvancements", "false");
+				CoreUtils.setGameRule(world, "announceAdvancements", false);
 			}
 		}
         log.info("&7Achievements are now hidden.");
     }
 	
-	@SuppressWarnings("deprecation")
 	public void loadFirsJoinKit() {
-		if(this.configFirstJoin.getBoolean("kit.enabled")) {
-			firsjoinkit = new ArrayList<ItemStack>();
-    		for(String mate_data_amount: this.configFirstJoin.getStringList("kit.items")) {
-    			String mate_data;
-    			int amount = 1;
-    			if(mate_data_amount.contains(",")) {
-    				mate_data = mate_data_amount.split(",")[0];
-    				amount = CoreUtils.toint(mate_data_amount.split(",")[1]);
-    			}else {
-    				mate_data = mate_data_amount;
-    			}
-    			
-    			if(Material.getMaterial(mate_data.contains(":") ? mate_data.split(":")[0].trim() : mate_data.trim().toUpperCase()) == null) {
-					this.getLog().error("FirstJoin: The item " + mate_data.trim().toUpperCase() + " has an invalid item Material." );
-				}else {
-					String mate;
-					Short data = 0;
-					if(mate_data.contains(":")) {
-						mate = mate_data.split(":")[0].trim();
-						data = Short.valueOf(mate_data.split(":")[1].trim());
-					}else {
-						mate = mate_data;
-						data = 0;
-					}
-					ItemStack item = new ItemStack(Material.getMaterial(mate.toUpperCase()), amount);
-					if (data != null) {
-						 item.setDurability(data.shortValue());
-					}	
-					firsjoinkit.add(item);
-				}
-    		}      		
-    	}
+		this.itemManager.loadFirstJoinKit();
 	}
 	
 	
@@ -379,9 +377,77 @@ public class SuperLobby implements CoreLoader{
 	  }
 	
 	
+	public void startBoardTask() {
+		this.boardManager.startTask();
+	}
+
+	public void stopBoardTask() {
+		this.boardManager.stopTask();
+	}
+
+	public InfoCommand getInfoCommand(String commandName) {
+		if (commandName == null) {
+			return null;
+		}
+		for (InfoCommand ic : this.infoCommands) {
+			if (ic.getCommand() != null && ic.getCommand().equalsIgnoreCase(commandName)) {
+				return ic;
+			}
+		}
+		return null;
+	}
+
+	public void loadJumpPadConfig() {
+		this.jumpPadMaterial = null;
+		this.jumpPadSound = null;
+		if (this.config == null) {
+			return;
+		}
+		String plateBlock = this.config.getString("jump-pads.plate-block");
+		if (plateBlock != null && !plateBlock.trim().isEmpty()) {
+			this.jumpPadMaterial = CoreMaterial.matchMaterial(plateBlock);
+		}
+		if (this.jumpPadMaterial == null) {
+			String plateBlockOld = this.config.getString("jump-pads.plate-block-old");
+			if (plateBlockOld != null && !plateBlockOld.trim().isEmpty()) {
+				this.jumpPadMaterial = CoreMaterial.matchMaterial(plateBlockOld);
+			}
+		}
+
+		String soundName = this.config.getString("jump-pads.sound");
+		if (soundName != null && !soundName.trim().isEmpty()) {
+			this.jumpPadSound = CoreSoundCompat.resolve(soundName);
+		}
+		if (this.jumpPadSound == null) {
+			String soundOld = this.config.getString("jump-pads.sound-old");
+			if (soundOld != null && !soundOld.trim().isEmpty()) {
+				this.jumpPadSound = CoreSoundCompat.resolve(soundOld);
+			}
+		}
+	}
+
 	@Override
     public void onDisable() {
+		if (this.alwaysDayNightTask != null) {
+			this.alwaysDayNightTask.cancel();
+			this.alwaysDayNightTask = null;
+		}
+		if (this.tabUpdateTask != null) {
+			this.tabUpdateTask.cancel();
+			this.tabUpdateTask = null;
+		}
+		this.boardManager.shutdown();
+		if (this.announcer != null) {
+			this.announcer.cancelAll();
+		}
 		CoreBossBar.canselAll();
+		CoreActionBar.cancelAll();
+		Bukkit.getMessenger().unregisterOutgoingPluginChannel(this.instance, "BungeeCord");
+		if (this.tabBlocker != null) {
+			this.tabBlocker.disable();
+			this.tabBlocker = null;
+		}
+		CoreVault.reset();
     }
 	
 	
@@ -400,7 +466,7 @@ public class SuperLobby implements CoreLoader{
 		            }
 				}
         		
-        	}.runTask(this.instance);
+        	}.runTaskAsynchronously(this.instance);
         	
         	
         } 
@@ -408,124 +474,22 @@ public class SuperLobby implements CoreLoader{
 	
 	
 	
-	public  boolean setupProtocolLib()
-	{
-		if (Bukkit.getPluginManager().getPlugin("ProtocolLib") == null) {
-	    	return false;
-	    }
-	    return true;
-	}
-	
-	
-	
+
 	public void loadSpawn() {
-		spawnss =  new HashMap<String, Spawns>();
-		Set<String> k =  configSpawn.getKeys(false);
-		if (k != null && !k.isEmpty() && k.size()> 0) {
-			for(String s : k) {
-				if(configSpawn.contains(s+".permission")) {
-					 String perm = configSpawn.getString(s+".permission");
-					 World w = this.instance.getServer().getWorld(configSpawn.getString(s+".world"));
-				     double x = configSpawn.getDouble(s+".x");
-					 double y = configSpawn.getDouble(s+".y");
-					 double z = configSpawn.getDouble(s+".z");
-					 int yaw = configSpawn.getInt(s+".yaw");
-					 int pi = configSpawn.getInt(s+".pi");
-					 Spawn spawn = new Spawn(new Location(w,x,y,z,yaw,pi),s);
-					 if(configSpawn.contains(s+".protection-radius")) {
-						 spawn.setProtection_radius(configSpawn.getInt(s+".protection-radius"));
-					 }
-					 if(spawnss.containsKey(perm)) {
-						 spawnss.get(perm).add(spawn);
-					 }else {
-						 Spawns spawns = new Spawns();
-						 spawns.add(spawn);
-						 spawnss.put(perm, spawns);
-					 }
-				 }else {
-					 World w = this.instance.getServer().getWorld(configSpawn.getString(s+".world"));
-				     double x = configSpawn.getDouble(s+".x");
-					 double y = configSpawn.getDouble(s+".y");
-					 double z = configSpawn.getDouble(s+".z");
-					 int yaw = configSpawn.getInt(s+".yaw");
-					 int pi = configSpawn.getInt(s+".pi");
-					 Spawn spawn = new Spawn(new Location(w,x,y,z,yaw,pi),s);
-					 if(configSpawn.contains(s+".protection-radius")) {
-						 spawn.setProtection_radius(configSpawn.getInt(s+".protection-radius"));
-					 }
-					 if(spawnss.containsKey("none")) {
-						 spawnss.get("none").add(spawn);
-					 }else {
-						 Spawns spawns = new Spawns();
-						 spawns.add(spawn);
-						 spawnss.put("none", spawns);
-					 }
-				 }
-			}
-			 
-		}
+		this.spawnManager.load();
 	}
 	
 	public void teleportToSpawn(final Player p) {
-		
-		 if (this.spawnss.isEmpty()) {
-			 Bukkit.getScheduler().scheduleSyncDelayedTask(this.instance, new Runnable() {
-					public void run() {
-						CoreColor.message(p, AllString.prefix + AllString.error_spawn_not_set);
-					}
-				}, 10);
-		 }else {
-			 boolean vipSpawn = false;
-			 for(String perm : this.spawnss.keySet()) {
-				 if(p.hasPermission(perm) && perm!= "none") {
-					 p.teleport(spawnss.get(perm).nextSpawn());
-					 vipSpawn = true;
-					 break;
-				 }
-			 }
-			 if(!vipSpawn) {
-				 if(spawnss.containsKey("none")) {
-					 p.teleport(spawnss.get("none").nextSpawn());
-				 }else {
-					 CoreColor.message(p, AllString.prefix + AllString.error_spawn_not_set);
-				 }
-			 }
-		 }
+		this.spawnManager.teleportToSpawn(p);
 	}
 	
 	public void teleportToSpawn(final Player p, String name) {
-		
-		 if (this.spawnss.isEmpty()) {
-			 Bukkit.getScheduler().scheduleSyncDelayedTask(this.instance, new Runnable() {
-					public void run() {
-						CoreColor.message(p, AllString.prefix + AllString.error_spawn_not_set);
-					}
-				}, 10);
-		 }else {
-			 Spawn spawn = this.getSpawn(name);
-			 if(spawn!=null) {
-				 p.teleport(spawn.getLocation());
-			 }else {
-				 CoreColor.message(p, AllString.prefix + AllString.error_spawn_not_set);
-			 } 
-		 }
+		this.spawnManager.teleportToSpawn(p, name);
 	}
 	
 	
 	public Spawn getSpawn(String name) {
-		Spawn returno = null;
-		for(String perm : this.spawnss.keySet()) {
-			for(Spawn spawn : this.spawnss.get(perm).getSpawns()) {
-				if(spawn.getName().equalsIgnoreCase(name)) {
-					returno = spawn;
-					break;
-				}
-			 }
-			if(returno!=null) {
-				break;
-			}
-		 }
-		return returno;
+		return this.spawnManager.getSpawn(name);
 	}
 	
 	public void loadMenus(){
@@ -533,6 +497,9 @@ public class SuperLobby implements CoreLoader{
 		Set<String> keymenu =  configMenus.getKeys(false);
 		for (String nodomenu : keymenu){
 			ConfigurationSection sectionmenu = configMenus.getConfigurationSection(nodomenu);
+			if (sectionmenu == null) {
+				continue;
+			}
 			CoreMenu menu = new CoreMenu(sectionmenu.getString("settings-name"),sectionmenu.getConfigurationSection("items"),this.loader);
 			menu.setPerm(sectionmenu.getString("settings-permission"));
 			menu.setRows(sectionmenu.getInt("settings-rows"));
@@ -543,16 +510,20 @@ public class SuperLobby implements CoreLoader{
 			if ((sectionmenu.isSet("settings-worlds")) && (sectionmenu.isList("settings-worlds"))) {
 				menu.setWorlds(sectionmenu.getStringList("settings-worlds"));
 	        }
-			if ((sectionmenu.isSet("settings-world")) && (sectionmenu.getString("settings-world")!="" )) {
-				menu.setWorld(sectionmenu.getString("settings-world"));
+			String sw = sectionmenu.getString("settings-world");
+			if (sw != null && !sw.isEmpty()) {
+				menu.setWorld(sw);
 	        }
 			
 			menu.load("https://pedrojm96.com/minecraft-plugin/superlobbydeluxe/sl-menus-yml/");
 			menus.put(nodomenu, menu);
 			
-			if(this.config.getBoolean("menu") && menu.getCommands() != null) {
-				CommandsMenu cm = new CommandsMenu(this,nodomenu);
-	    		CoreCommands.registerCommand(cm, this.loader);	
+			if(this.config.getBoolean("menu") && menu.getCommands() != null && !menu.getCommands().trim().isEmpty()) {
+				String cmdKey = menu.getCommands().trim().toLowerCase();
+				if (registeredDynamicCommands.add(cmdKey)) {
+					CommandsMenu cm = new CommandsMenu(this,nodomenu);
+		    		CoreCommands.registerCommand(cm, this.loader);	
+				}
 			 }
 	
 		}	
@@ -561,107 +532,16 @@ public class SuperLobby implements CoreLoader{
 	
 	
 	public void loadItems(){
-		items = new ArrayList<CoreItem>();
-		Set<String> keys = configItem.getKeys(false);
-		for (String key : keys)
-		{
-			ConfigurationSection nodo = configItem.getConfigurationSection(key);
-			if (!nodo.isSet("name"))
-			{
-				log.error("Lobby-Item: The item " + key + " has no name!");
-			}
-			else if ((!nodo.isSet("material")) && (!nodo.isSet("material-old")))
-			{
-				log.debug("Lobby-Item: The item " + key + " does not have a defined material value, using id instead.!");
-				if(!nodo.isSet("id")) {
-					log.error("Lobby-Item: The item " + key + " has no Material or ID!");
-				}
-				else if ((nodo.getInt("id") == 0) || (CoreMaterial.getMaterial(nodo.getInt("id")) == null))
-				{
-			    	  log.error("Lobby-Item: The item " + key + " has an invalid item ID: " + nodo.getInt("id") + ".");
-				}else {
-
-					CoreItem item = new CoreItem(CoreMaterial.getMaterial(nodo.getInt("id")));
-					item.setDelay(Integer.valueOf(nodo.getInt("delay")));
-					item.setPerm(nodo.getString("permission"));
-					item.setName(nodo.getString("name"));
-					item.setSlot(Integer.valueOf(nodo.getInt("slot")));
-					item.setEnchantGlow(nodo.getBoolean("enchant-glow"));
-					item.setData(Short.valueOf((short)nodo.getInt("data")));
-					item.setVersionCheck(nodo.getBoolean("version-check"));
-					item.setVersionList(nodo.getStringList("version-list"));
-					item.setNoVersionMessage(nodo.getString("no-version-message"));
-					if ((nodo.isSet("lore")) && (nodo.isList("lore"))) {
-			        	item.setLore(nodo.getStringList("lore"));
-			        }
-					if((nodo.contains("skull")) && (nodo.isSet("skull"))){
-			        	 item.setSkull(nodo.getString("skull"));
-			        }
-			        if ((nodo.isSet("commands")) && (nodo.isList("commands"))) {
-			        	item.setCommands(nodo.getStringList("commands"));
-			        }
-			        items.add(item);
-					
-				}
-			}
-			else 
-			{
-				String mate_data;
-				if(CoreVersion.getVersion().esMenorIgual(CoreVersion.v1_12_x)) {
-					if(nodo.isSet("material-old")) {
-						mate_data = nodo.getString("material-old");
-					}else {
-						mate_data = nodo.getString("material");
-					}
-				}else {
-					if(nodo.isSet("material")) {
-						mate_data = nodo.getString("material");
-					}else {
-						mate_data = nodo.getString("material-old");
-					}
-				}
-				
-				if(Material.getMaterial(mate_data.contains(":") ? mate_data.split(":")[0].trim() : mate_data) == null) {
-					log.error("Lobby-Item: The item " + key + " has an invalid item Material: " + (mate_data.contains(":") ? mate_data.split(":")[0].trim() : mate_data) + ".");
-				}else {
-					String mate;
-					short data;
-					if(mate_data.contains(":")) {
-						mate = mate_data.split(":")[0].trim();
-						data = Short.valueOf(mate_data.split(":")[1].trim());
-					}else {
-						mate = mate_data;
-						data = Short.valueOf((short)nodo.getInt("data"));
-					}
-					
-					
-					
-					CoreItem item = new CoreItem(Material.getMaterial(mate));
-					item.setDelay(Integer.valueOf(nodo.getInt("delay")));
-					item.setPerm(nodo.getString("permission"));
-					item.setName(nodo.getString("name"));
-					item.setSlot(Integer.valueOf(nodo.getInt("slot")));
-					item.setEnchantGlow(nodo.getBoolean("enchant-glow"));
-					item.setData(data);
-					if ((nodo.isSet("lore")) && (nodo.isList("lore"))) {
-			        	item.setLore(nodo.getStringList("lore"));
-			        }
-					if((nodo.contains("skull")) && (nodo.isSet("skull"))){
-			        	 item.setSkull(nodo.getString("skull"));
-			        }
-			        if ((nodo.isSet("commands")) && (nodo.isList("commands"))) {
-			        	item.setCommands(nodo.getStringList("commands"));
-			        }
-			        items.add(item);
-				}
-			}
-		}
+		this.itemManager.loadItems();
 	}
 	public void loadInfoCommands(){
 		this.infoCommands = new ArrayList<InfoCommand>();
 		Set<String> key = configInfoCommands.getKeys(false);
 		for(String nodo: key){
 			ConfigurationSection a = configInfoCommands.getConfigurationSection(nodo);
+			if (a == null) {
+				continue;
+			}
 			if (!a.isSet("command"))
 			{
 				log.alert("InfoCommands: The nodo " + nodo + " has no command!");
@@ -674,9 +554,12 @@ public class SuperLobby implements CoreLoader{
 				List<String> lista = a.getStringList("info");
 				infoc.setInfo(lista);
 				infoCommands.add(infoc);
-				if(config.getBoolean("info-commands")) {
-					 CommandsInfo cm = new CommandsInfo(this,infoc);
-			    	 CoreCommands.registerCommand(cm, this.loader);	
+				if(config.getBoolean("info-commands") && infoc.getCommand() != null && !infoc.getCommand().trim().isEmpty()) {
+					String cmdKey = infoc.getCommand().trim().toLowerCase();
+					if (registeredDynamicCommands.add(cmdKey)) {
+						 CommandsInfo cm = new CommandsInfo(this,infoc);
+				    	 CoreCommands.registerCommand(cm, this.loader);	
+					}
 				}
 			}else {
 				log.alert("InfoCommands: The nodo " + nodo + " has no info!");
@@ -690,6 +573,9 @@ public class SuperLobby implements CoreLoader{
 		Set<String> key = configCustomEvents.getKeys(false);
 		for(String nodo: key){
 			ConfigurationSection a = configCustomEvents.getConfigurationSection(nodo);
+			if (a == null) {
+				continue;
+			}
 			if (!a.isSet("permission"))
 			{
 				log.alert("CustomEvents: The customjoin " + nodo + " has no permission!");
@@ -706,19 +592,18 @@ public class SuperLobby implements CoreLoader{
 			}
 			
 			if (a.isSet("join-sound-old")){
-				if(!CoreUtils.isEnum(Sound.class, a.getString("join-sound-old").toUpperCase()) && !a.getString("join-sound-old").equalsIgnoreCase("random")) {
-					if (a.isSet("join-sound")) {
-						cj.setJoinSound(a.getString("join-sound"));
-					}
-				}else{
-					cj.setJoinSound(a.getString("join-sound-old"));
+				String soundOld = a.getString("join-sound-old");
+				if (soundOld != null && (CoreSoundCompat.exists(soundOld) || soundOld.equalsIgnoreCase("random"))) {
+					cj.setJoinSound(soundOld);
+				} else if (a.isSet("join-sound")) {
+					cj.setJoinSound(a.getString("join-sound"));
 				}
 			}else if (a.isSet("join-sound")){
 				cj.setJoinSound(a.getString("join-sound"));
 			}
 			
 			if(a.isSet("join-sound-global")) {
-				cj.setJoinSoundGlobal(true);
+				cj.setJoinSoundGlobal(a.getBoolean("join-sound-global"));
 			}
 			if (a.isSet("join-gamemode")){
 				cj.setJoinGamemode(a.getString("join-gamemode"));
@@ -730,52 +615,6 @@ public class SuperLobby implements CoreLoader{
 		}
 	}
 	
-	
-	public Permission setupVaultPermissions()
-	{
-		if (Bukkit.getPluginManager().getPlugin("Vault") == null) {
-			return null;
-	    }	
-		Permission retorno = null;
-	    RegisteredServiceProvider<Permission> rsp = this.instance.getServer().getServicesManager().getRegistration(Permission.class);
-	    try{
-	    	retorno = ((Permission)rsp.getProvider());
-	    }catch(NullPointerException e){
-	    	log.debug("Failed to get the vault permissions provider.", e);
-	    	retorno = null;
-	    }
-	    return retorno;
-	}
-	public Chat setupChat()
-	{
-		if (Bukkit.getPluginManager().getPlugin("Vault") == null) {
-			return null;
-	    }
-		Chat retorno = null;
-	    RegisteredServiceProvider<Chat> rsp = this.instance.getServer().getServicesManager().getRegistration(Chat.class);
-	    try{
-		   retorno = ((Chat)rsp.getProvider());
-	    }catch(NullPointerException e){
-	    	log.debug("Failed to get the vault chat provider.", e);
-	    }
-	    return retorno;
-	}
-	
-
-	public Economy setupEconomy()
-	{
-		if (Bukkit.getPluginManager().getPlugin("Vault") == null) {
-	    	return null;
-	    }
-		Economy retorno = null;
-	    RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
-	    try{
-	    	retorno = ((Economy)rsp.getProvider());
-	    }catch(NullPointerException e){
-	    	log.debug("Failed to get the vault economy provider.", e);
-	    }
-	    return retorno;
-	}
 	
 	public PlayerPoints setupPlayerPoints()
 	{
@@ -790,16 +629,17 @@ public class SuperLobby implements CoreLoader{
 	
 	
 	public void loadMessages(){
-		String m = config.getString("messages").toUpperCase();
-		if(m=="EN") {
+		String lang = config.getString("messages");
+		String m = (lang != null) ? lang.toUpperCase() : "EN";
+		if("EN".equals(m)) {
 			this.configMessages = new CoreConfig(this.instance,"messages_EN",this.log,this.instance.getResource("messages_EN.yml"),true);
-		}else if(m=="ES") {
+		}else if("ES".equals(m)) {
 			this.configMessages = new CoreConfig(this.instance,"messages_ES",this.log,this.instance.getResource("messages_ES.yml"),true);
-		}else if(m=="NL") {
+		}else if("NL".equals(m)) {
 			this.configMessages = new CoreConfig(this.instance,"messages_NL",this.log,this.instance.getResource("messages_NL.yml"),true);
-		}else if(m=="ZH") {
+		}else if("ZH".equals(m)) {
 			this.configMessages = new CoreConfig(this.instance,"messages_ZH",this.log,this.instance.getResource("messages_ZH.yml"),true);
-		}else if(m=="RU") {
+		}else if("RU".equals(m)) {
 			this.configMessages = new CoreConfig(this.instance,"messages_RU",this.log,this.instance.getResource("messages_RU.yml"),true);
 		}else {
 			this.configMessages = new CoreConfig(this.instance,"messages_EN",this.log,this.instance.getResource("messages_EN.yml"),true);
@@ -811,7 +651,7 @@ public class SuperLobby implements CoreLoader{
 			for(Player p : Bukkit.getOnlinePlayers()){
 				String h = this.config.getString("join-tab.header");
 				h = CoreVariables.replace(h, p);
-				String f = this.config.getString("JoinTab.Footer");
+				String f = this.config.getString("join-tab.footer");
 				f = CoreVariables.replace(f, p);
 				CorePlayerListHeaderFooter.sendHeaderFooter(p, h, f);
 			}
@@ -819,52 +659,21 @@ public class SuperLobby implements CoreLoader{
 	}
 	
 	public void reloadItems(){
-		if (this.config.getBoolean("lobby-items.enable")){
-			for(Player p : Bukkit.getOnlinePlayers()){
-				if (this.config.getStringList("lobby-items.world").contains(p.getPlayer().getWorld().getName())) {
-					for(CoreItem item : this.items) {
-						
-							if(item.hasPerm(p)) {
-								item.give(p, this.loader);
-							}else {
-								this.log.debug("The player "+p.getName() + " do not have permission to receive the item "+item.getName());
-							}
-						
-					}
-				}
-			}
-		}
+		this.itemManager.reloadItems();
 	}
 	
 	
 	public boolean isWorldRadius(Location check,String path) {
-		if(plugin.config.getBoolean(path+".use-spawn-radius")) {
-			return this.isInSpawnRadius(check);
-		}
-		return (plugin.config.getStringList(path+".world").contains(check.getWorld().getName()));
-		
+		return this.spawnManager.isWorldRadius(check, path);
 	}
 	
 	
 	public  boolean isInSpawnRadius(Location check) {
-		
-		for(Spawns spawns : spawnss.values()) {
-			for(Spawn spawn : spawns.spawns) {
-				if(isInRadius(check,spawn.getLocation(),spawn.getProtection_radius())) {
-					return true;
-				}else {
-					continue;
-				}
-			}
-		}
-		return false;
+		return this.spawnManager.isInSpawnRadius(check);
 	}
 	
 	public static boolean isInRadius(Location check, Location start, double radius) {
-		if(radius<=0) {
-			return false;
-		}
-	    return Math.abs(check.getX() - start.getX()) <= radius && Math.abs(check.getY() - start.getY()) <= radius && Math.abs(check.getZ() - start.getZ()) <= radius;
+		return SpawnManager.isInRadius(check, start, radius);
 	}
 
 	public CoreLog getLog() {

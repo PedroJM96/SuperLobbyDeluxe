@@ -26,7 +26,7 @@
     <plugins>
       <plugin>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.8.0</version>
+        <version>${maven.compiler.plugin.version}</version>
         <configuration>
           <source>${project.java.version}</source>
           <target>${project.java.version}</target>
@@ -37,7 +37,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
-        <version>3.1.0</version>
+        <version>${maven.shade.plugin.version}</version>
         <executions>
             <execution>
                 <phase>package</phase>
@@ -101,13 +101,13 @@
     <dependency>
       <groupId>org.spigotmc</groupId>
       <artifactId>spigot-api</artifactId>
-      <version>1.18.1-R0.1-SNAPSHOT</version>
+      <version>${spigot.api.version}</version>
       <scope>provided</scope>
     </dependency>
      <dependency>
        <groupId>com.pedrojm96</groupId>
        <artifactId>CoreLibBukkit</artifactId>
-       <version>[2.0.0,)</version>
+       <version>${corelib.version}</version>
        <scope>compile</scope>
      </dependency>
   </dependencies>

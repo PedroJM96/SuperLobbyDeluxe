@@ -37,3 +37,6 @@ bin
 
 # Ignora todos los archivos jarinjar
 **/superlobby-plugin.jarinjar
+
+# Ignora la guía local de agentes IA
+AGENTS.md

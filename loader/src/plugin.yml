@@ -5,7 +5,18 @@ main: com.pedrojm96.superlobby.SuperLobbyLoader
 api-version: 1.13
 author: PedroJM96
 description: Customize many functions and features of the server lobby in a powerful and free for all.
-softdepend: [PlaceholderAPI,Vault,PlayerPoints,ViaVersion,ProtocolLib]
+softdepend: [PlaceholderAPI,Vault,PlayerPoints,ViaVersion]
 maintainer: PedroJM96
 authors: [PedroJM96]
 website: https://pedrojm96.com/minecraft-plugin/superlobby/
+
+permissions:
+  superlobby.admin:
+    description: Access to all SuperLobby administrative commands.
+    default: op
+  superlobby.staff:
+    description: Bypass lobby world protections and tab-complete restrictions.
+    default: op
+  superlobby.use:
+    description: Access to basic SuperLobby commands such as /spawn.
+    default: true

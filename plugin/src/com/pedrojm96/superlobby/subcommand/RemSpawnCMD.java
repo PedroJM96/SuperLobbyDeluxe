@@ -41,12 +41,13 @@ public class RemSpawnCMD extends CoreSubCommand{
 				return true;
 			} 
 			for(String s : k){
-				if(plugin.configSpawn.contains(s.toLowerCase())){
-					plugin.configSpawn.setNull(s.toLowerCase());
-					plugin.configSpawn.save();
+				if(plugin.configSpawn.contains(s)){
+					plugin.configSpawn.setNull(s);
 					CoreColor.message(sender,AllString.prefix + AllString.rem_spawn.replaceAll("<spawn>", s.toLowerCase()));
 				}
 			}
+			plugin.configSpawn.save();
+			plugin.loadSpawn();
 			return true;
 		}
 		
@@ -54,8 +55,9 @@ public class RemSpawnCMD extends CoreSubCommand{
 			CoreColor.message(sender,AllString.prefix + AllString.error_no_spawn);
 			return true;
 		}
-		plugin.configSpawn.setNull(args[0].toLowerCase());
+		plugin.configSpawn.setNull(args[0]);
 		plugin.configSpawn.save();
+		plugin.loadSpawn();
 		CoreColor.message(sender,AllString.prefix + AllString.rem_spawn.replaceAll("<spawn>", args[0].toLowerCase()));
 		return true;
 	}
@@ -85,7 +87,7 @@ public class RemSpawnCMD extends CoreSubCommand{
 			} 
 			
 			for(String s : k){
-				if(!args[0].isEmpty() || args[0]!=null) {
+				if(args[0] != null && !args[0].isEmpty()) {
 					if(s.startsWith(args[0]) ){
 						list.add(s);
 					}else {
@@ -96,7 +98,7 @@ public class RemSpawnCMD extends CoreSubCommand{
 				}
 			}
 			
-			if(!args[0].isEmpty() || args[0]!=null) {
+			if(args[0] != null && !args[0].isEmpty()) {
 				if("all".startsWith(args[0]) ){
 					list.add("all");
 				}

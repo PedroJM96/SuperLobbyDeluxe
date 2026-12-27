@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -19,13 +20,17 @@ public class MessageAnnouncerRun extends BukkitRunnable{
 	
 	public MessageAnnouncerRun(SuperLobby plugin) {
 		this.plugin = plugin;
-		for(String key :  plugin.configAnnouncer.getConfigurationSection("message.list").getKeys(false)){
-			nodoALL.add(key);
+		ConfigurationSection section = plugin.configAnnouncer.getConfigurationSection("message.list");
+		if (section != null) {
+			nodoALL.addAll(section.getKeys(false));
 		}
 	}
 
 
 	public void run() {
+		if (nodoALL.isEmpty()) {
+			return;
+		}
 		for(Player p : Bukkit.getOnlinePlayers()){
 			String nodo = nodoALL.get(messagec);
 			List<String> messageLines = plugin.configAnnouncer.getStringList("message.list."+nodo);

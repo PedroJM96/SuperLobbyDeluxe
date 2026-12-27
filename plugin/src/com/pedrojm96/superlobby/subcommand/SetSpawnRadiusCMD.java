@@ -75,7 +75,7 @@ public class SetSpawnRadiusCMD extends CoreSubCommand{
 			} 
 			
 			for(String s : k){
-				if(!args[0].isEmpty() || args[0]!=null) {
+				if(args[0] != null && !args[0].isEmpty()) {
 					if(s.startsWith(args[0]) ){
 						list.add(s);
 					}else {
